@@ -18,7 +18,7 @@ This repository currently hosts the documentation and presentation materials for
 ```text
 .
 ├── README.md                          # Project overview and summary of results
-├── paper_Burned_Area_Mapping.pdf      # Full IEEE-format technical paper
+├── paper_Format.pdf                   # Full IEEE-format technical paper
 └── presentation.pdf                   # Project presentation slides
 ```
 
