@@ -1,64 +1,53 @@
-# Burned Area Mapping
+# Burned Area Mapping Across Italy (2020–2025)
 
-Automated wildfire burned area mapping in Italy (2020–2025) using *GeoTessera* 128-dimensional satellite embeddings (10 m resolution), regional fire perimeters across 18 Italian regions, and *ESA WorldCover 10m v200* land cover data.
+Automated wildfire burned area mapping across 18 Italian regions using *GeoTessera* 128-dimensional satellite embeddings (10 m resolution), historical regional fire perimeters, and *ESA WorldCover 10m v200* land cover data.
 
-The project follows the KDD process across four main steps:
-1. **Data Acquisition:** Extraction of $7 \times 7$ spatial patches ($70 \times 70\text{ m}$) with geometric sanitization, non-burnable land cover filtering, and two healthy sampling strategies (*dataset_v1.csv* with uniform background and *dataset_v2.csv* adding border hard negatives and previous-year burn checks).
-2. **Data Exploration & PCA:** Data integrity checks, geographic and feature distribution analysis, correlation inspection, and dimensionality reduction via *RobustScaler* + *PCA* (47 components capturing $\ge 95\%$ variance).
-3. **Modeling & Spatial CV:** Training and evaluation of three pixel-level baselines (*BurnedAreaLinear*, *BurnedAreaMLP* selected as Model A, *BurnedAreaMLP2Layers*) and three 7×7 *BurnedAreaCNN* variants (Models B–D) using *6-Fold Spatial Cross-Validation* across Italian macro-regions.
-4. **Model Comparison & Demo:** Performance comparison across models and 2D reconstruction on real wildfire scenes.
+The project was developed for the **Intelligent Systems** course (M.Sc. in Computer Engineering, University of Pisa) and follows the end-to-end KDD process across four main steps:
+
+1. **Data Acquisition:** Extraction of 200,000 non-overlapping $7 \times 7$ spatial patches ($70 \times 70\text{ m}$ footprint, 9.8M pixels) with a $\ge 72\text{ m}$ spatial deconfliction buffer, non-burnable land cover masking, and two healthy sampling strategies (`v1` with random background negatives and `v2` adding 25% border hard negatives within a 15–45 m perimeter ring).
+2. **Data Exploration & PCA:** Data integrity checks, Pearson correlation and Mutual Information non-linearity analysis, *RobustScaler* standardization, and dimensionality reduction via *PCA* ($k = 47$ components capturing $\ge 95\%$ of total variance).
+3. **Modeling & Spatial CV:** Evaluation of three pixel-level baselines (*BurnedAreaLinear*, *BurnedAreaMLP* as Model A, and *BurnedAreaMLP2Layers*) against three $7 \times 7$ *BurnedAreaCNN* variants (Models B–D) under *6-Fold Spatial Cross-Validation* across Italian macro-regions.
+4. **Operational Inference & Demo:** Sliding-window 2D reconstruction and threshold tuning on unseen small, medium, and large wildfire scenes, showing that border hard-negative mining suppresses perimeter false-positive halos.
 
 ---
 
-## Project Structure
+## Repository Contents
+
+This repository currently hosts the documentation and presentation materials for the project:
 
 ```text
-IS-Project/
-├── main.ipynb                 # Main interactive notebook (explanations, training, and plots)
-├── is.py                      # CLI script for 2D inference demo on real wildfire scenes
-├── is_interactive.py          # Interactive Matplotlib UI for threshold & border exploration
-├── environment.yml            # Conda environment configuration
-├── requirements.txt           # Pip dependencies with pinned package versions
-├── script/                    # Modular Python scripts
-├── data/                      # Extracted CSV datasets (dataset_v1.csv, dataset_v2.csv) and demo scenes
-├── models/                    # Saved final model weights (.pth) and preprocessing objects (.joblib)
-└── results/                   # Generated plots
+.
+├── README.md                          # Project overview and summary of results
+├── paper_Burned_Area_Mapping.pdf      # Full IEEE-format technical paper
+└── presentation.pdf                   # Project presentation slides
 ```
 
 ---
 
-## 1. Environment Setup
+## Key Results (6-Fold Spatial Cross-Validation)
 
-Create and activate the Conda environment from the project root:
+| Dataset | Model | Params | Accuracy (%) | F1-Score | ROC-AUC |
+| :--- | :--- | :---: | :---: | :---: | :---: |
+| **v1** (Random Neg.) | Model A — MLP 1-Layer (PCA 47 + 4 LC) | 3,521 | 84.96 ± 3.02 | 0.8395 | 0.9197 |
+| **v1** (Random Neg.) | Model B — CNN 7×7 (PCA 47 + 4 LC) | 119,169 | 89.24 ± 2.32 | 0.8868 | 0.9469 |
+| **v1** (Random Neg.) | Model C — CNN 7×7 (PCA 47 + Weighted) | 119,169 | 89.04 ± 2.25 | 0.8861 | 0.9454 |
+| **v1** (Random Neg.) | **Model D — CNN 7×7 (All 128 Feat.)** | 121,761 | **90.26 ± 2.51** | **0.8985** | **0.9546** |
+| **v2** (Hard Neg.) | Model A — MLP 1-Layer (PCA 47 + 4 LC) | 3,521 | 83.35 ± 3.16 | 0.8230 | 0.9018 |
+| **v2** (Hard Neg.) | Model B — CNN 7×7 (PCA 47 + 4 LC) | 119,169 | 84.97 ± 2.54 | 0.8425 | 0.9156 |
+| **v2** (Hard Neg.) | Model C — CNN 7×7 (PCA 47 + Weighted) | 119,169 | 84.06 ± 2.72 | 0.8356 | 0.9073 |
+| **v2** (Hard Neg.) | **Model D — CNN 7×7 (All 128 Feat.)** | 121,761 | **85.54 ± 2.54** | **0.8521** | **0.9221** |
 
-```bash
-conda env create -f environment.yml
-conda activate is_project
-```
-
-Alternatively, install the pinned dependencies into a Python 3.12 virtual environment using `pip`:
-
-```bash
-pip install -r requirements.txt
-```
+*For complete ablation studies, per-land-cover error analysis, and unseen wildfire scene metrics, please refer to the paper PDF.*
 
 ---
 
-## 2. Step-by-Step Execution in *main.ipynb* (Recommended)
+## Source Code Availability
 
-The project is specifically designed to be executed step-by-step inside **main.ipynb**. The notebook includes:
-- **Methodological Motivations:** Detailed explanations for every design choice, preprocessing step, and model architecture.
-- **Pipeline & Training Cells:** Code cells to run data extraction, Data Analysis, PCA, and the 6-Fold Spatial Cross-Validation for Models A, B, C, and D.
-- **Result Visualization Cells:** Dedicated cells that display all plots saved in *results/* without needing to re-run data extraction or model training.
+The full source code (data extraction pipeline, Jupyter notebook, PyTorch training/evaluation scripts, and interactive inference demo) is **not publicly uploaded at this time**, but is **available upon request**.
 
-To launch the notebook:
+If you would like access to the codebase or have questions about the methodology, feel free to reach out:
 
-```bash
-jupyter notebook main.ipynb
-```
-(Or open *main.ipynb* in VS Code / JupyterLab and select the *is_project* kernel).
+* **Omar Tomas Sfar** — `o.sfar@studenti.unipi.it`
+* **Amedeo Meschini** — `a.meschini@studenti.unipi.it`
 
-### Notebook Configuration Tips
-- **Select Dataset Version:** In **Section 0**, set `DATASET = "dataset_v2.csv"` (or `"dataset_v1.csv"`).
-- **Skip / Run Data Extraction:** In **Section 1**, `RUN_EXTRACTION = False` uses the existing CSV in `data/`. Set `RUN_EXTRACTION = True` only if you want to regenerate the dataset from scratch.
-- **View Saved Plots Only:** After running the setup cell in **Section 0**, you can directly run the visualization cells to inspect all results immediately.
+*(Dept. of Information Engineering, University of Pisa)*
